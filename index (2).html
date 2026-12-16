@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerbera Jamesonii — Birthday Bouquet for Donna</title>
+<style>
+  :root {
+    --bg: #060408;
+    --panel: rgba(20, 15, 24, 0.76);
+    --panel-border: rgba(255, 222, 232, 0.18);
+    --text: #fbf1f4;
+    --muted: rgba(251, 241, 244, 0.65);
+    --accent: #f79ab4;
+    --accent-soft: rgba(247, 154, 180, 0.22);
+    --gold: #f8d88a;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: radial-gradient(circle at 50% 42%, #180f18 0%, #070509 58%, #020103 100%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+
+  /* Botanical header */
+  .title-card {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .title-card h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.1rem, 2.3vw, 1.5rem);
+    letter-spacing: 0.02em;
+    color: rgba(255, 242, 246, 0.94);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .title-card p {
+    margin: 4px 0 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Bottom floating action pill */
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 20px;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100vw - 20px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, 0.58);
+    transition: opacity 0.3s ease;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.79rem;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+  .btn:hover {
+    background: rgba(255, 235, 242, 0.11);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(247, 154, 180, 0.48);
+    color: #ffe2ec;
+  }
+  .btn.wish-btn {
+    color: #fce7b2;
+  }
+  .btn.wish-btn:hover {
+    background: rgba(248, 216, 138, 0.14);
+    border-color: rgba(248, 216, 138, 0.3);
+  }
+  .btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 2px;
+  }
+
+  /* Declarative Popover Panel */
+  @supports not selector(:popover-open) {
+    [popover]:not(.\:popover-open) { display: none; }
+  }
+
+  #controls-panel {
+    inset: auto;
+    right: 20px;
+    bottom: 78px;
+    margin: 0;
+    width: min(312px, calc(100vw - 32px));
+    padding: 18px 18px 16px;
+    border-radius: var(--radius);
+    background: rgba(18, 13, 22, 0.86);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.68);
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    transition:
+      opacity 0.22s ease-out,
+      transform 0.22s ease-out,
+      display 0.22s,
+      overlay 0.22s;
+    transition-behavior: allow-discrete;
+  }
+
+  #controls-panel:is(:popover-open, .\:popover-open) {
+    display: block;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    #controls-panel:is(:popover-open, .\:popover-open) {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .panel-title {
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 226, 236, 0.88);
+  }
+  .icon-close {
+    appearance: none;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .icon-close:hover { background: rgba(255, 255, 255, 0.18); }
+
+  .section { margin-bottom: 14px; }
+  .section:last-child { margin-bottom: 0; }
+
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .label-row strong {
+    color: var(--text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .swatch {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    padding: 7px 4px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.68rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .swatch:hover { background: rgba(255, 255, 255, 0.1); }
+  .swatch[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toggle-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .toggle-btn[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: rgba(247, 154, 180, 0.5);
+    color: var(--text);
+  }
+  .toggle-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .toggle-btn[aria-pressed="true"] .toggle-dot {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .action-row .btn {
+    flex: 1;
+    justify-content: center;
+    border-radius: 10px;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 8px 10px;
+    font-size: 0.74rem;
+  }
+  .action-row .btn:hover { background: rgba(255, 255, 255, 0.13); }
+
+  .hint-bar {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: 10;
+    font-size: 0.7rem;
+    color: rgba(251, 241, 244, 0.45);
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    text-align: right;
+    transition: opacity 0.35s ease;
+  }
+
+  body.zen-mode .title-card,
+  body.zen-mode .dock,
+  body.zen-mode .hint-bar {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .zen-restore {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+  }
+  body.zen-mode .zen-restore {
+    opacity: 0.65;
+    pointer-events: auto;
+  }
+  body.zen-mode .zen-restore:hover { opacity: 1; }
+
+  .toast {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 40;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(24, 17, 29, 0.9);
+    border: 1px solid var(--panel-border);
+    font-size: 0.78rem;
+    color: var(--text);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Subtle floating keepsake dedication above dock */
+  .secret-note {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 84px;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 24px;
+    text-align: center;
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(10px);
+    transition: opacity 1.1s ease, filter 1.1s ease, transform 1.1s ease;
+  }
+  .secret-note-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: clamp(1.08rem, 2.7vw, 1.42rem);
+    letter-spacing: 0.07em;
+    color: rgba(255, 240, 245, 0.97);
+    text-shadow: 0 0 20px rgba(247, 154, 180, 0.65), 0 2px 14px rgba(0, 0, 0, 0.88);
+  }
+  .secret-note-main::before,
+  .secret-note-main::after {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 214, 228, 0.72), transparent);
+  }
+  .secret-note-sub {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: clamp(0.76rem, 1.8vw, 0.88rem);
+    letter-spacing: 0.04em;
+    color: rgba(252, 224, 178, 0.86);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  }
+  .secret-note.revealed {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+
+  /* Poetic Birthday Letter Card */
+  .poem-card {
+    position: fixed;
+    left: 24px;
+    bottom: 86px;
+    z-index: 22;
+    width: min(360px, calc(100vw - 36px));
+    padding: 22px 24px 18px;
+    border-radius: 20px;
+    background: linear-gradient(155deg, rgba(25, 16, 28, 0.84), rgba(14, 10, 18, 0.88));
+    border: 1px solid rgba(255, 222, 232, 0.22);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 235, 242, 0.1);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px) scale(0.97);
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .poem-card.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .poem-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .poem-kicker {
+    font-size: 0.66rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .poem-heading {
+    margin: 0 0 12px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.32rem;
+    letter-spacing: 0.02em;
+    color: #fff2f6;
+    text-shadow: 0 0 18px rgba(247, 154, 180, 0.38);
+  }
+  .poem-body {
+    min-height: 98px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.94rem;
+    line-height: 1.72;
+    color: rgba(252, 238, 243, 0.9);
+    white-space: pre-line;
+    transition: opacity 0.35s ease;
+  }
+  .poem-body.fading {
+    opacity: 0;
+  }
+  .poem-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 224, 234, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .poem-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .poem-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 224, 234, 0.24);
+    cursor: pointer;
+    transition: background-color 0.25s ease, transform 0.25s ease;
+  }
+  .poem-dot.active {
+    background: var(--gold);
+    transform: scale(1.25);
+    box-shadow: 0 0 8px rgba(248, 216, 138, 0.65);
+  }
+  .poem-next {
+    appearance: none;
+    border: 1px solid rgba(255, 224, 234, 0.2);
+    background: rgba(255, 232, 240, 0.07);
+    color: #ffe8ef;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font: inherit;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .poem-next:hover {
+    background: rgba(247, 154, 180, 0.2);
+    border-color: rgba(247, 154, 180, 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #controls-panel, .dock, .title-card, .secret-note, .poem-card {
+      transition: opacity 0.2s ease;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .hint-bar { display: none; }
+    .btn .btn-label-sm { display: none; }
+    .poem-card {
+      left: 50%;
+      bottom: 84px;
+      transform: translate(-50%, 14px) scale(0.97);
+    }
+    .poem-card.open {
+      transform: translate(-50%, 0) scale(1);
+    }
+    #controls-panel {
+      right: 50%;
+      transform: translate(50%, 10px) scale(0.98);
+    }
+    #controls-panel:is(:popover-open, .\:popover-open) {
+      transform: translate(50%, 0) scale(1);
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Interactive 3D point-lines Gerbera daisy birthday bouquet for Donna"></canvas>
+
+<header class="title-card">
+  <h1 id="title-heading">Gerbera jamesonii</h1>
+  <p id="subtitle">Blush Dawn Bouquet · Point-Lines</p>
+</header>
+
+<div class="hint-bar">Drag to orbit · Scroll to zoom · Space to pause · W for verse · H to hide UI</div>
+
+<!-- Poetic Birthday Keepsake Card -->
+<section class="poem-card" id="poem-card" aria-label="Poetic birthday wish for Donna" aria-hidden="true">
+  <div class="poem-eyebrow">
+    <span class="poem-kicker" id="poem-kicker">Verse I of III</span>
+    <button type="button" class="icon-close" id="btn-close-poem" aria-label="Close birthday verse">&times;</button>
+  </div>
+  <h2 class="poem-heading">Happy Birthday, Donna</h2>
+  <div class="poem-body" id="poem-body"></div>
+  <div class="poem-footer">
+    <div class="poem-dots" role="tablist" aria-label="Birthday verses">
+      <button type="button" class="poem-dot active" data-verse="0" aria-label="Verse 1"></button>
+      <button type="button" class="poem-dot" data-verse="1" aria-label="Verse 2"></button>
+      <button type="button" class="poem-dot" data-verse="2" aria-label="Verse 3"></button>
+    </div>
+    <button type="button" class="poem-next" id="btn-next-verse">Next Verse →</button>
+  </div>
+</section>
+
+<!-- Floating Bottom Controls Dock -->
+<nav class="dock" aria-label="Bouquet controls">
+  <button type="button" class="btn" id="btn-play" title="Pause or resume animation (Space)">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="icon-play"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+    <span class="btn-label-sm" id="play-label">Pause</span>
+  </button>
+
+  <button type="button" class="btn" id="btn-bloom-anim" title="Replay blossom unfolding">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    <span>Bloom</span>
+  </button>
+
+  <button type="button" class="btn wish-btn" id="btn-wish" title="Release golden birthday wish sparks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+    <span>Wish</span>
+  </button>
+
+  <button type="button" class="btn" id="btn-poem" title="Open poetic birthday letter (W)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+    <span>Verse</span>
+  </button>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <button type="button" class="btn" id="btn-customize" commandfor="controls-panel" command="toggle-popover" aria-controls="controls-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    <span class="btn-label-sm">Studio</span>
+  </button>
+
+  <button type="button" class="btn" id="btn-snap" title="Save PNG snapshot">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <span class="btn-label-sm">Save</span>
+  </button>
+
+  <button type="button" class="btn" id="btn-zen" title="Hide interface (H)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+</nav>
+
+<button type="button" class="btn zen-restore" id="btn-zen-restore">Show UI (H)</button>
+
+<aside id="controls-panel" popover aria-label="Bouquet studio settings">
+  <div class="panel-header">
+    <span class="panel-title">Bouquet Studio</span>
+    <button type="button" class="icon-close" id="btn-close-panel" commandfor="controls-panel" command="hide-popover" aria-label="Close studio panel">&times;</button>
+  </div>
+
+  <div class="section">
+    <div class="label-row"><span>Gerbera Palette</span><strong id="palette-name">Blush Dawn</strong></div>
+    <div class="swatches" role="group" aria-label="Flower color palettes">
+      <button type="button" class="swatch" data-palette="blush" aria-pressed="true">
+        <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe2ea,#f37ba2)"></span>
+        <span>Blush</span>
+      </button>
+      <button type="button" class="swatch" data-palette="apricot" aria-pressed="false">
+        <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe2c4,#f47c56)"></span>
+        <span>Apricot</span>
+      </button>
+      <button type="button" class="swatch" data-palette="velvet" aria-pressed="false">
+        <span class="swatch-dot" style="background:linear-gradient(135deg,#ff9db4,#c91d4a)"></span>
+        <span>Velvet</span>
+      </button>
+      <button type="button" class="swatch" data-palette="moonlight" aria-pressed="false">
+        <span class="swatch-dot" style="background:linear-gradient(135deg,#fff8e8,#f2b8c6)"></span>
+        <span>Ivory</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="label-row"><label for="slider-bloom">Blossom Stage</label><strong id="val-bloom">100%</strong></div>
+    <input type="range" id="slider-bloom" min="0" max="100" value="100">
+  </div>
+
+  <div class="section">
+    <div class="label-row"><label for="slider-breeze">Breeze &amp; Shimmer</label><strong id="val-breeze">100%</strong></div>
+    <input type="range" id="slider-breeze" min="0" max="200" value="100">
+  </div>
+
+  <div class="section">
+    <div class="label-row"><label for="slider-threads">Point-Lines Threads</label><strong id="val-threads">24%</strong></div>
+    <input type="range" id="slider-threads" min="0" max="60" value="24">
+  </div>
+
+  <div class="section">
+    <div class="toggles">
+      <button type="button" class="toggle-btn" id="tog-wrap" aria-pressed="true">
+        <span>Tulle &amp; Ribbon</span><span class="toggle-dot"></span>
+      </button>
+      <button type="button" class="toggle-btn" id="tog-turntable" aria-pressed="false">
+        <span>360° Spin</span><span class="toggle-dot"></span>
+      </button>
+    </div>
+    <div class="action-row">
+      <button type="button" class="btn" id="btn-reset">Reset View</button>
+      <button type="button" class="btn" id="btn-reseed">New Arrangement</button>
+    </div>
+  </div>
+</aside>
+
+<div class="secret-note" id="secret-note" aria-hidden="true">
+  <div class="secret-note-main">Happy Birthday, Donna</div>
+  <div class="secret-note-sub" id="secret-note-sub">May your year unfold in soft pink light and unhurried joy.</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
+  }
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    import('https://esm.run/invokers-polyfill');
+  }
+
+  const panel = document.getElementById('controls-panel');
+  const triggerBtn = document.getElementById('btn-customize');
+  const closeBtn = document.getElementById('btn-close-panel');
+  panel.addEventListener('toggle', (e) => {
+    const isOpen = e.newState === 'open';
+    triggerBtn.setAttribute('aria-expanded', String(isOpen));
+    triggerBtn.classList.toggle('active', isOpen);
+  });
+  closeBtn.addEventListener('click', () => {
+    requestAnimationFrame(() => triggerBtn.focus());
+  });
+</script>
+
+<script>
+const TAU = Math.PI * 2;
+const cv = document.getElementById('gl');
+const glOpts = { antialias: true, alpha: false, preserveDrawingBuffer: true };
+const gl = cv.getContext('webgl', glOpts)
+  || cv.getContext('experimental-webgl', glOpts)
+  || cv.getContext('webgl')
+  || cv.getContext('experimental-webgl');
+const ctx2d = gl ? null : cv.getContext('2d');
+
+let _seedBase = 20261216;
+let _s = _seedBase;
+function seedRng(v) { _s = v >>> 0; }
+function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
+const rnd = (a, b) => a + rand() * (b - a);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+const LIGHT1 = norm([-0.34, 0.64, 0.72]);
+const LIGHT2 = norm([0.56, 0.26, 0.68]);
+
+const PALETTES = {
+  blush: {
+    name: 'Blush Dawn',
+    subtitle: 'Pink Gerbera Bouquet · Point-Lines',
+    accent: '#f79ab4',
+    petalBase: [0.96, 0.44, 0.60],
+    petalMid: [1.00, 0.70, 0.77],
+    petalPeach: [1.00, 0.78, 0.74],
+    petalTip: [1.00, 0.91, 0.94],
+    collar: [0.95, 0.34, 0.56],
+    discOuter: [0.94, 0.42, 0.58],
+    discMid: [1.00, 0.85, 0.68],
+    discCenter: [0.98, 0.92, 0.50],
+    back: [0.88, 0.56, 0.66],
+    hairBase: [1.00, 0.76, 0.84],
+    hairTip: [1.00, 0.96, 0.98],
+    wrapMain: [0.82, 0.66, 0.78],
+    wrapPale: [0.95, 0.86, 0.92],
+    wrapEdge: [0.99, 0.91, 0.96],
+    ribbonA: [0.64, 0.80, 0.28],
+    ribbonB: [0.88, 0.95, 0.48],
+    threadTint: [1.00, 0.91, 0.94],
+  },
+  apricot: {
+    name: 'Peach Apricot',
+    subtitle: 'Apricot Gerbera Bouquet · Point-Lines',
+    accent: '#f9a374',
+    petalBase: [0.95, 0.40, 0.28],
+    petalMid: [1.00, 0.66, 0.48],
+    petalPeach: [1.00, 0.78, 0.60],
+    petalTip: [1.00, 0.93, 0.84],
+    collar: [0.92, 0.34, 0.24],
+    discOuter: [0.92, 0.46, 0.30],
+    discMid: [1.00, 0.84, 0.54],
+    discCenter: [0.98, 0.94, 0.46],
+    back: [0.88, 0.54, 0.40],
+    hairBase: [1.00, 0.74, 0.58],
+    hairTip: [1.00, 0.95, 0.88],
+    wrapMain: [0.82, 0.70, 0.74],
+    wrapPale: [0.95, 0.88, 0.86],
+    wrapEdge: [1.00, 0.93, 0.90],
+    ribbonA: [0.86, 0.68, 0.30],
+    ribbonB: [1.00, 0.88, 0.54],
+    threadTint: [1.00, 0.92, 0.86],
+  },
+  velvet: {
+    name: 'Velvet Rose',
+    subtitle: 'Velvet Gerbera Bouquet · Point-Lines',
+    accent: '#ef5f80',
+    petalBase: [0.68, 0.06, 0.22],
+    petalMid: [0.94, 0.22, 0.38],
+    petalPeach: [0.98, 0.42, 0.52],
+    petalTip: [1.00, 0.76, 0.82],
+    collar: [0.58, 0.04, 0.18],
+    discOuter: [0.50, 0.08, 0.18],
+    discMid: [0.96, 0.72, 0.44],
+    discCenter: [1.00, 0.90, 0.46],
+    back: [0.74, 0.24, 0.34],
+    hairBase: [0.98, 0.46, 0.58],
+    hairTip: [1.00, 0.86, 0.90],
+    wrapMain: [0.76, 0.64, 0.72],
+    wrapPale: [0.92, 0.86, 0.90],
+    wrapEdge: [0.98, 0.90, 0.94],
+    ribbonA: [0.34, 0.62, 0.36],
+    ribbonB: [0.60, 0.84, 0.56],
+    threadTint: [1.00, 0.86, 0.90],
+  },
+  moonlight: {
+    name: 'Moonlight Ivory',
+    subtitle: 'Ivory Gerbera Bouquet · Point-Lines',
+    accent: '#f5d2a4',
+    petalBase: [0.96, 0.78, 0.74],
+    petalMid: [0.99, 0.92, 0.88],
+    petalPeach: [1.00, 0.88, 0.86],
+    petalTip: [1.00, 0.98, 0.95],
+    collar: [0.94, 0.68, 0.66],
+    discOuter: [0.90, 0.64, 0.50],
+    discMid: [0.98, 0.86, 0.54],
+    discCenter: [0.96, 0.92, 0.48],
+    back: [0.88, 0.80, 0.78],
+    hairBase: [1.00, 0.92, 0.84],
+    hairTip: [1.00, 0.99, 0.96],
+    wrapMain: [0.74, 0.72, 0.78],
+    wrapPale: [0.92, 0.90, 0.94],
+    wrapEdge: [0.98, 0.96, 0.98],
+    ribbonA: [0.86, 0.66, 0.70],
+    ribbonB: [0.98, 0.84, 0.86],
+    threadTint: [1.00, 0.96, 0.92],
+  }
+};
+
+const STEM_C = {
+  dark: [0.22, 0.38, 0.11],
+  mid: [0.38, 0.56, 0.16],
+  bright: [0.56, 0.72, 0.24],
+  fuzz: [0.76, 0.86, 0.52],
+  calyxDark: [0.24, 0.42, 0.14],
+  calyxTip: [0.58, 0.74, 0.30],
+};
+
+// Poetic birthday verses for Donna
+const VERSES = [
+  {
+    kicker: 'Verse I of III · On Blooming',
+    text: `Another orbit gently spun,\nsoft petals turning toward the sun.\nMay every dawn you wake to bring\nthe quiet grace of lingering spring.`
+  },
+  {
+    kicker: 'Verse II of III · On Warmth',
+    text: `Like gerberas in blush and gold,\nmay all your favorite days unfold—\nunhurried hours, laughter near,\nand light that stays throughout the year.`
+  },
+  {
+    kicker: 'Verse III of III · A Birthday Wish',
+    text: `Keep what is tender, bright, and true,\nthe world is softer knowing you.\nMake a quiet wish tonight, Donna—\nmay every gentle dream come through.`
+  }
+];
+
+const WISH_WHISPERS = [
+  'A quiet wish, carried upward in gold...',
+  'May this year bloom gently at your own pace.',
+  'Soft light for every chapter still unwritten.',
+  'Here is to warmth, wonder, and unhurried days.',
+  'For Donna — may every dawn feel like a small celebration.'
+];
+
+let currentPaletteKey = 'blush';
+let PTS = [], HAIR = [], CONN = [], WRAP_PTS = [], WRAP_LINES = [], MOTES = [], WISH_SPARKS = [];
+let surfSamples = [];
+
+function put(arr, p, c, v, seed, flag) {
+  arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag);
+}
+
+function frame(center, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z);
+  if (Math.hypot(...X) < 1e-3) X = [1, 0, 0];
+  X = norm(X);
+  const Y = cross(Z, X);
+  return {
+    pt: p => [
+      center[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      center[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      center[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+    dir: p => [
+      X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+  };
+}
+
+// Slender, gently fluted strap-like Gerbera ray petal
+function gerberaRaySurface(o) {
+  const N = 26, R = new Float32Array(N + 1), Zt = new Float32Array(N + 1), PH = new Float32Array(N + 1);
+  let r = o.r0, z = o.z0;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const ph = o.phi0 + o.a1 * u + o.a2 * u * u;
+    R[i] = r; Zt[i] = z; PH[i] = ph;
+    r += Math.sin(ph) * o.L / N;
+    z += Math.cos(ph) * o.L / N;
+  }
+  const ca = Math.cos(o.az), sa = Math.sin(o.az);
+  // Gerbera strap-petal profile: tapers softly from base, holds sleek width, gently rounded/notched tip
+  const width = u => {
+    const uc = clamp(u, 0, 1);
+    const grow = Math.pow(Math.sin(Math.PI * Math.pow(uc, 0.72)), 0.58);
+    const tipSoft = 1 - 0.16 * smooth(0.84, 1.0, uc);
+    return o.W * grow * tipSoft;
+  };
+  function pos(u, v) {
+    const uc = clamp(u, 0, 1), f = uc * N, i = Math.min(N - 1, f | 0), t = f - i;
+    const rr = R[i] + (R[i + 1] - R[i]) * t;
+    const zz = Zt[i] + (Zt[i + 1] - Zt[i]) * t;
+    const ph = PH[i] + (PH[i + 1] - PH[i]) * t;
+    const w = width(uc);
+    const nr = -Math.cos(ph), nz = Math.sin(ph);
+    // Subtle concave channel along center + slight fluted crease
+    const flute = 0.08 * Math.cos(v * Math.PI * 2.0) * smooth(0.15, 0.6, uc);
+    const off = w * (o.cup * (1 - v * v) - o.k * v * v + flute);
+    const sv = v * w;
+    const rad = rr + nr * off;
+    const zloc = zz + nz * off;
+    const tang = sv + o.bend * uc * uc * o.L;
+    return [ca * rad - sa * tang, sa * rad + ca * tang, zloc];
+  }
+  function inner(u) {
+    const i = Math.round(clamp(u, 0, 1) * N), ph = PH[i];
+    return [-Math.cos(ph) * ca, -Math.cos(ph) * sa, Math.sin(ph)];
+  }
+  return { pos, inner };
+}
+
+function addGerberaPetal(fr, o, pal, nPts, nHair, delay, peachBias) {
+  const S = gerberaRaySurface(o);
+  const midTint = mix3(pal.petalMid, pal.petalPeach, peachBias);
+  for (let i = 0; i < nPts; i++) {
+    const u = Math.pow(rand(), 0.80), v = rnd(-1, 1), av = Math.abs(v);
+    const P = S.pos(u, v), e = 0.015;
+    const Pu = S.pos(Math.min(1, u + e), v), Pv = S.pos(u, clamp(v + e, -1, 1));
+    let nl = norm(cross([Pu[0] - P[0], Pu[1] - P[1], Pu[2] - P[2]], [Pv[0] - P[0], Pv[1] - P[1], Pv[2] - P[2]]));
+    const ni = S.inner(u);
+    if (nl[0] * ni[0] + nl[1] * ni[1] + nl[2] * ni[2] < 0) nl = [-nl[0], -nl[1], -nl[2]];
+    let n = fr.dir(nl);
+    const W = fr.pt(P);
+    const front = n[2] > -0.20;
+    if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+
+    // Closed bud morph: petals fold upright into a tight conical cup
+    const radial = Math.hypot(P[0], P[1]);
+    const Pclosed = [P[0] * 0.24, P[1] * 0.24, radial * 0.94 + P[2] * 0.36 + 0.04 * o.L];
+    const Wclosed = fr.pt(Pclosed);
+    const morph = [Wclosed[0] - W[0], Wclosed[1] - W[1], Wclosed[2] - W[2]];
+
+    let c;
+    if (o.isCollar) {
+      c = mix3(pal.collar, pal.petalTip, smooth(0.55, 1.0, u) * 0.55);
+    } else if (front) {
+      const baseToMid = smooth(0.05, 0.58, u);
+      c = mix3(pal.petalBase, midTint, baseToMid);
+      // Fine longitudinal silk striations
+      const stria = Math.pow(Math.abs(Math.sin(v * 6.5)), 6.0) * smooth(0.10, 0.45, u);
+      c = mix3(c, pal.petalBase, stria * 0.16);
+      // Luminous blush-white petal edge & tip glow
+      const rim = Math.max(smooth(0.76, 1.0, av) * 0.72, smooth(0.72, 1.0, u) * 0.85);
+      c = mix3(c, pal.petalTip, rim * 0.74);
+    } else {
+      c = mix3(pal.back, pal.petalTip, smooth(0.55, 1.0, av) * 0.55);
+    }
+
+    const diff1 = Math.max(0, n[0] * LIGHT1[0] + n[1] * LIGHT1[1] + n[2] * LIGHT1[2]);
+    const diff2 = Math.max(0, n[0] * LIGHT2[0] + n[1] * LIGHT2[1] + n[2] * LIGHT2[2]);
+    let sh = (0.48 + 0.64 * diff1 + 0.22 * diff2) * (0.74 + 0.26 * smooth(0, 0.25, u)) * rnd(0.88, 1.12);
+    if (rand() < 0.035) sh *= 1.35;
+    c = [Math.min(1, c[0] * sh), Math.min(1, c[1] * sh), Math.min(1, c[2] * sh)];
+    put(PTS, W, c, morph, rand(), delay);
+    if (i % 18 === 0) surfSamples.push(W);
+  }
+
+  for (let i = 0; i < nHair; i++) {
+    const u = 0.25 + 0.74 * rand(), v = rand() < 0.5 ? -1 : 1;
+    const P = S.pos(u, v), Q = S.pos(Math.min(1.0, u + 0.05), v * 1.18);
+    let d = norm([Q[0] - P[0] + rnd(-0.32, 0.32), Q[1] - P[1] + rnd(-0.32, 0.32), Q[2] - P[2] + rnd(-0.22, 0.32)]);
+    const len = o.L * rnd(0.035, 0.085);
+    const W = fr.pt(P), V = fr.dir(d).map(x => x * len);
+    const seed = rand();
+    put(HAIR, W, pal.hairBase, V, seed, 0);
+    put(HAIR, W, pal.hairTip, V, seed, 1);
+  }
+}
+
+function addGerberaFlower(center, axis, Rscale, pal, opts = {}) {
+  const fr = frame(center, axis);
+  const baseAng = rnd(0, TAU);
+  const delay = opts.delay ?? 0.2;
+  const peachBias = opts.peachBias ?? rnd(0.15, 0.65);
+
+  // 1. Outer lush ring of 30 long ray petals
+  const nOuter = opts.nOuter || 30;
+  for (let i = 0; i < nOuter; i++) {
+    const az = baseAng + (i / nOuter) * TAU + rnd(-0.035, 0.035);
+    addGerberaPetal(fr, {
+      r0: Rscale * 0.25,
+      z0: -Rscale * 0.02,
+      L: Rscale * rnd(0.68, 0.80),
+      W: Rscale * rnd(0.105, 0.132),
+      az,
+      phi0: rnd(1.28, 1.44),
+      a1: rnd(0.16, 0.36),
+      a2: rnd(0.06, 0.24),
+      cup: rnd(0.04, 0.11),
+      k: rnd(0.08, 0.16),
+      bend: rnd(-0.04, 0.04),
+      isCollar: false,
+    }, pal, opts.ptsPerOuter || 130, 3, delay, peachBias);
+  }
+
+  // 2. Middle overlapping ring of 24 slightly elevated ray petals
+  const nMid = opts.nMid || 24;
+  for (let i = 0; i < nMid; i++) {
+    const az = baseAng + ((i + 0.5) / nMid) * TAU + rnd(-0.04, 0.04);
+    addGerberaPetal(fr, {
+      r0: Rscale * 0.22,
+      z0: Rscale * 0.025,
+      L: Rscale * rnd(0.52, 0.63),
+      W: Rscale * rnd(0.092, 0.118),
+      az,
+      phi0: rnd(1.06, 1.24),
+      a1: rnd(0.20, 0.38),
+      a2: rnd(0.06, 0.22),
+      cup: rnd(0.06, 0.13),
+      k: rnd(0.06, 0.14),
+      bend: rnd(-0.05, 0.05),
+      isCollar: false,
+    }, pal, opts.ptsPerMid || 100, 2, clamp(delay + 0.12, 0, 1), peachBias * 0.7);
+  }
+
+  // 3. Inner ruffled collar ring (signature deep-pink inner ring from photo!)
+  const nInner = 20;
+  for (let i = 0; i < nInner; i++) {
+    const az = baseAng + (i / nInner) * TAU + rnd(-0.05, 0.05);
+    addGerberaPetal(fr, {
+      r0: Rscale * 0.18,
+      z0: Rscale * 0.05,
+      L: Rscale * rnd(0.22, 0.30),
+      W: Rscale * rnd(0.058, 0.078),
+      az,
+      phi0: rnd(0.66, 0.90),
+      a1: rnd(0.18, 0.36),
+      a2: rnd(0.05, 0.18),
+      cup: rnd(0.08, 0.16),
+      k: rnd(0.05, 0.12),
+      bend: rnd(-0.06, 0.06),
+      isCollar: true,
+    }, pal, 52, 1, clamp(delay + 0.22, 0, 1), 0);
+  }
+
+  // 4. Layered central disc (fluffy rosy outer eye -> creamy peach ring -> warm golden-yellow center)
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const discPts = 1450;
+  for (let i = 0; i < discPts; i++) {
+    const f = (i + 0.5) / discPts;
+    const rNorm = Math.sqrt(f);
+    const th = i * golden + rnd(-0.12, 0.12);
+    const rad = Rscale * 0.26 * rNorm;
+    const dome = Rscale * (0.095 * (1 - 0.65 * rNorm * rNorm) + 0.028 * Math.sin(rNorm * 14.0) * Math.cos(th * 7.0));
+    const fluff = Rscale * rnd(0.0, 0.022);
+    const p = fr.pt([rad * Math.cos(th), rad * Math.sin(th), dome + fluff]);
+
+    let c;
+    if (rNorm < 0.34) {
+      c = mix3(pal.discCenter, pal.discMid, rNorm / 0.34);
+    } else if (rNorm < 0.72) {
+      c = mix3(pal.discMid, pal.discOuter, (rNorm - 0.34) / 0.38);
+    } else {
+      c = mix3(pal.discOuter, pal.collar, (rNorm - 0.72) / 0.28);
+    }
+    const sh = rnd(0.78, 1.18);
+    put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    if (i % 45 === 0) surfSamples.push(p);
+  }
+
+  // 5. Fuzzy layered green involucral calyx cup underneath the flower head
+  const nBracts = 16;
+  for (let b = 0; b < nBracts; b++) {
+    const az = (b / nBracts) * TAU + rnd(-0.08, 0.08);
+    const tier = b % 2;
+    const brL = Rscale * (tier === 0 ? 0.34 : 0.26);
+    const ca = Math.cos(az), sa = Math.sin(az);
+    for (let i = 0; i < 42; i++) {
+      const s = rand(), v = rnd(-1, 1);
+      const w = Rscale * 0.068 * Math.sin(Math.PI * Math.pow(s, 0.7));
+      const rad = Rscale * (0.07 + 0.26 * Math.pow(s, 0.85));
+      const z = -Rscale * (0.34 * (1 - s) + 0.04 * tier);
+      const lx = ca * rad - sa * (v * w);
+      const ly = sa * rad + ca * (v * w);
+      const p = fr.pt([lx, ly, z]);
+      const c = mix3(STEM_C.calyxDark, STEM_C.calyxTip, s * 0.75 + rand() * 0.25);
+      const sh = rnd(0.68, 1.12);
+      put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    }
+  }
+}
+
+// Graceful curved Gerbera stem with soft botanical fuzz
+function addCurvedStem(a, ctrl, b, radStart, radEnd, nPts = 1350) {
+  for (let i = 0; i < nPts; i++) {
+    const t = rand(), m = 1 - t, th = rnd(0, TAU);
+    const rad = radStart + (radEnd - radStart) * t;
+    const c = [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * ctrl[q] + t * t * b[q]);
+    const tx = 2 * m * (ctrl[0] - a[0]) + 2 * t * (b[0] - ctrl[0]);
+    const ty = 2 * m * (ctrl[1] - a[1]) + 2 * t * (b[1] - ctrl[1]);
+    const tz = 2 * m * (ctrl[2] - a[2]) + 2 * t * (b[2] - ctrl[2]);
+    const tang = norm([tx, ty, tz]);
+    let nx = cross([0, 0, 1], tang);
+    if (Math.hypot(...nx) < 1e-3) nx = [1, 0, 0];
+    nx = norm(nx);
+    const ny = cross(tang, nx);
+    const n = [nx[0] * Math.cos(th) + ny[0] * Math.sin(th), nx[1] * Math.cos(th) + ny[1] * Math.sin(th), nx[2] * Math.cos(th) + ny[2] * Math.sin(th)];
+    const p = [c[0] + n[0] * rad, c[1] + n[1] * rad, c[2] + n[2] * rad];
+    const diff = Math.max(0, n[0] * LIGHT1[0] + n[1] * LIGHT1[1] + n[2] * LIGHT1[2]);
+    let col = mix3(STEM_C.dark, STEM_C.mid, 0.25 + 0.55 * t);
+    if (rand() < 0.14) col = mix3(col, STEM_C.fuzz, 0.45);
+    const sh = (0.34 + 0.78 * diff) * rnd(0.86, 1.12);
+    put(PTS, p, col.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    if (i % 55 === 0) surfSamples.push(p);
+  }
+}
+
+// Delicate fern-like greenery sprigs tucked behind the flowers
+function addFernSprig(base, dir, len) {
+  const fr = frame(base, dir);
+  const nLeaves = 10;
+  for (let i = 0; i < 160; i++) {
+    const t = rand();
+    const p = fr.pt([0.04 * Math.sin(t * 3.0), 0.02 * t * t, t * len]);
+    put(PTS, p, STEM_C.mid.map(x => x * rnd(0.65, 1.05)), [0, 0, 0], rand(), 0);
+  }
+  for (let k = 1; k <= nLeaves; k++) {
+    const t = k / (nLeaves + 1);
+    const sideLen = len * 0.26 * Math.sin(Math.PI * t);
+    for (const sgn of [-1, 1]) {
+      for (let i = 0; i < 36; i++) {
+        const u = rand(), v = rnd(-1, 1);
+        const w = sideLen * 0.22 * Math.sin(Math.PI * u);
+        const px = sgn * u * sideLen + 0.04 * Math.sin(t * 3.0);
+        const py = v * w + 0.02 * t * t;
+        const pz = t * len + u * sideLen * 0.45;
+        const p = fr.pt([px, py, pz]);
+        const c = mix3(STEM_C.dark, STEM_C.bright, u * 0.7 + 0.2);
+        put(PTS, p, c.map(x => Math.min(1, x * rnd(0.75, 1.12))), [0, 0, 0], rand(), 0);
+      }
+    }
+  }
+}
+
+// Translucent frosted blush-lilac organza/tulle bouquet wrap + chartreuse satin bow
+function addBouquetWrap(pal) {
+  function addPaperSheet(p00, p10, p01, p11, bulge, nPts, colA, colB, edgeCol) {
+    const evalSheet = (u, v) => {
+      const a = mix3(p00, p10, u), b = mix3(p01, p11, u);
+      const p = mix3(a, b, v);
+      const arch = Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+      const pleat = 0.025 * Math.sin(u * Math.PI * 5.0) * v;
+      return [p[0] + bulge[0] * arch, p[1] + bulge[1] * arch, p[2] + bulge[2] * arch + pleat];
+    };
+    for (let i = 0; i < nPts; i++) {
+      const u = rand(), v = rand();
+      const P = evalSheet(u, v), e = 0.02;
+      const Pu = evalSheet(Math.min(1, u + e), v), Pv = evalSheet(u, Math.min(1, v + e));
+      let n = norm(cross([Pu[0] - P[0], Pu[1] - P[1], Pu[2] - P[2]], [Pv[0] - P[0], Pv[1] - P[1], Pv[2] - P[2]]));
+      if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+      const diff = Math.max(0, n[0] * LIGHT1[0] + n[1] * LIGHT1[1] + n[2] * LIGHT1[2]);
+      const edgeGlow = Math.max(smooth(0.88, 1.0, v), smooth(0.90, 1.0, Math.abs(u - 0.5) * 2));
+      let c = mix3(colA, colB, 0.25 + 0.65 * v);
+      c = mix3(c, edgeCol, edgeGlow * 0.58);
+      const sh = (0.34 + 0.66 * diff) * rnd(0.86, 1.12);
+      put(WRAP_PTS, P, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    }
+    const traceEdge = (fn, segs) => {
+      for (let i = 0; i < segs; i++) {
+        const a = fn(i / segs), b = fn((i + 1) / segs);
+        put(WRAP_LINES, a, edgeCol, [0, 0, 0], rand(), 0);
+        put(WRAP_LINES, b, edgeCol, [0, 0, 0], rand(), 0);
+      }
+    };
+    traceEdge(t => evalSheet(t, 1), 26);
+    traceEdge(t => evalSheet(0, t), 16);
+    traceEdge(t => evalSheet(1, t), 16);
+  }
+
+  // Back-left flared tulle wing
+  addPaperSheet(
+    [-0.36, -1.26, -0.04], [0.06, -1.28, -0.26],
+    [-1.22, -0.18, -0.10], [-0.14, 0.08, -0.46],
+    [-0.14, 0.06, -0.14], 4200, pal.wrapMain, pal.wrapPale, pal.wrapEdge
+  );
+  // Back-right flared tulle wing
+  addPaperSheet(
+    [-0.06, -1.28, -0.26], [0.38, -1.24, -0.04],
+    [0.10, 0.08, -0.44], [1.22, -0.14, -0.12],
+    [0.14, 0.06, -0.14], 4200, pal.wrapMain, pal.wrapPale, pal.wrapEdge
+  );
+  // Front-left sculpted organza cuff
+  addPaperSheet(
+    [-0.28, -1.34, 0.18], [0.04, -1.36, 0.30],
+    [-1.08, -0.52, 0.16], [-0.22, -0.82, 0.56],
+    [-0.12, -0.04, 0.14], 3400, pal.wrapPale, pal.wrapMain, pal.wrapEdge
+  );
+  // Front-right sculpted organza cuff
+  addPaperSheet(
+    [-0.04, -1.36, 0.30], [0.30, -1.32, 0.18],
+    [0.20, -0.82, 0.56], [1.08, -0.48, 0.16],
+    [0.12, -0.04, 0.14], 3400, pal.wrapPale, pal.wrapMain, pal.wrapEdge
+  );
+  // Lower gathered skirt below the ribbon
+  for (let i = 0; i < 4200; i++) {
+    const s = rand(), th = rnd(0, TAU);
+    const rad = 0.44 - 0.18 * s + 0.05 * Math.sin(th * 6 + s * 3);
+    const y = -1.94 + 0.68 * s;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad * 0.85;
+    const n = norm([Math.cos(th), 0.15, Math.sin(th)]);
+    const diff = Math.max(0, n[0] * LIGHT1[0] + n[1] * LIGHT1[1] + n[2] * LIGHT1[2]);
+    const c = mix3(pal.wrapMain, pal.wrapPale, 0.3 + 0.5 * s);
+    const sh = (0.30 + 0.72 * diff) * rnd(0.86, 1.12);
+    put(WRAP_PTS, [x, y, z], c.map(v => Math.min(1, v * sh)), [0, 0, 0], rand(), 0);
+  }
+
+  // Satin ribbon bow & flowing tails
+  function addRibbonStrip(ptsFn, widthFn, nPts) {
+    for (let i = 0; i < nPts; i++) {
+      const t = rand(), v = rnd(-1, 1);
+      const P = ptsFn(t), P2 = ptsFn(Math.min(1, t + 0.015));
+      const tang = norm([P2[0] - P[0], P2[1] - P[1], P2[2] - P[2]]);
+      const side = norm(cross(tang, [0.12, 0.08, 1.0]));
+      const w = widthFn(t);
+      const pos = [P[0] + side[0] * v * w, P[1] + side[1] * v * w, P[2] + side[2] * v * w];
+      const sheen = Math.pow(1 - Math.abs(v), 1.5) * (0.55 + 0.45 * Math.sin(t * 9.0));
+      const c = mix3(pal.ribbonA, pal.ribbonB, sheen * 0.82 + 0.15 * rand());
+      put(WRAP_PTS, pos, c.map(x => Math.min(1, x * rnd(0.84, 1.18))), [0, 0, 0], rand(), 0);
+    }
+    for (const sideSign of [-1, 1]) {
+      for (let i = 0; i < 20; i++) {
+        const t0 = i / 20, t1 = (i + 1) / 20;
+        const evalEdge = t => {
+          const P = ptsFn(t), P2 = ptsFn(Math.min(1, t + 0.015));
+          const tang = norm([P2[0] - P[0], P2[1] - P[1], P2[2] - P[2]]);
+          const side = norm(cross(tang, [0.12, 0.08, 1.0]));
+          const w = widthFn(t);
+          return [P[0] + side[0] * sideSign * w, P[1] + side[1] * sideSign * w, P[2] + side[2] * sideSign * w];
+        };
+        put(WRAP_LINES, evalEdge(t0), pal.ribbonB, [0, 0, 0], rand(), 0);
+        put(WRAP_LINES, evalEdge(t1), pal.ribbonB, [0, 0, 0], rand(), 0);
+      }
+    }
+  }
+
+  // Waist band
+  addRibbonStrip(
+    t => {
+      const a = -0.3 + t * (Math.PI + 0.6);
+      return [Math.cos(a) * 0.34, -1.24 + 0.03 * Math.sin(t * Math.PI), Math.sin(a) * 0.34 + 0.08];
+    },
+    () => 0.042, 950
+  );
+  // Left bow loop
+  addRibbonStrip(
+    t => {
+      const a = t * TAU;
+      return [-0.18 + 0.18 * Math.cos(a) - 0.04, -1.24 + 0.085 * Math.sin(a), 0.42 + 0.05 * Math.sin(a * 2)];
+    },
+    () => 0.038, 1000
+  );
+  // Right bow loop
+  addRibbonStrip(
+    t => {
+      const a = t * TAU;
+      return [0.18 + 0.18 * Math.cos(a) + 0.04, -1.24 + 0.085 * Math.sin(a), 0.42 + 0.05 * Math.sin(a * 2)];
+    },
+    () => 0.038, 1000
+  );
+  // Left hanging tail
+  addRibbonStrip(
+    t => [-0.06 - 0.24 * Math.sin(t * 2.1) - 0.14 * t, -1.26 - 0.72 * t, 0.43 + 0.08 * Math.sin(t * 3.4)],
+    t => 0.044 * (1 - 0.12 * t), 1400
+  );
+  // Right hanging tail
+  addRibbonStrip(
+    t => [0.06 + 0.22 * Math.sin(t * 2.0) + 0.14 * t, -1.26 - 0.70 * t, 0.43 + 0.08 * Math.cos(t * 3.2)],
+    t => 0.044 * (1 - 0.12 * t), 1400
+  );
+}
+
+function buildScene(paletteKey) {
+  const pal = PALETTES[paletteKey] || PALETTES.blush;
+  seedRng(_seedBase);
+  PTS = []; HAIR = []; CONN = []; WRAP_PTS = []; WRAP_LINES = []; MOTES = []; WISH_SPARKS = [];
+  surfSamples = [];
+
+  const tiePoint = [0.0, -1.28, 0.04];
+
+  // Composition inspired directly by the user's pink Gerbera photo!
+  const flowers = [
+    // 1. Front-center hero Gerbera (warmest peach-blush, facing viewer)
+    {
+      pos: [-0.20, 0.34, 0.36],
+      ctrl: [-0.14, -0.45, 0.22],
+      axis: [-0.12, 0.26, 0.96],
+      scale: 0.56, delay: 0.05, peachBias: 0.62, nOuter: 32, nMid: 24, ptsOuter: 145, ptsMid: 110
+    },
+    // 2. Upper-right radiant Gerbera (lush pink, tilted upward-forward)
+    {
+      pos: [0.34, 0.86, 0.12],
+      ctrl: [0.22, -0.22, 0.10],
+      axis: [0.16, 0.58, 0.80],
+      scale: 0.54, delay: 0.16, peachBias: 0.25, nOuter: 30, nMid: 24, ptsOuter: 135, ptsMid: 100
+    },
+    // 3. Far-left charming Gerbera (tilted gently left)
+    {
+      pos: [-0.84, 0.44, 0.06],
+      ctrl: [-0.46, -0.44, 0.06],
+      axis: [-0.48, 0.34, 0.81],
+      scale: 0.50, delay: 0.26, peachBias: 0.22, nOuter: 30, nMid: 22, ptsOuter: 125, ptsMid: 95
+    },
+    // 4. Lower-front keepsake Gerbera nestled right above the wrap (iconic from photo!)
+    {
+      pos: [-0.04, -0.58, 0.48],
+      ctrl: [-0.02, -0.96, 0.26],
+      axis: [-0.04, 0.42, 0.91],
+      scale: 0.41, delay: 0.55, peachBias: 0.34, nOuter: 26, nMid: 20, ptsOuter: 115, ptsMid: 85
+    },
+    // 5. Mid-center soft depth Gerbera peeking between the heroes
+    {
+      pos: [0.22, 0.14, -0.14],
+      ctrl: [0.10, -0.56, -0.06],
+      axis: [0.18, 0.28, 0.94],
+      scale: 0.44, delay: 0.36, peachBias: 0.20, nOuter: 26, nMid: 20, ptsOuter: 105, ptsMid: 80
+    },
+    // 6. Right side-profile Gerbera showing off its green calyx cup (just like the photo!)
+    {
+      pos: [0.84, 0.38, 0.02],
+      ctrl: [0.46, -0.46, 0.04],
+      axis: [0.76, 0.44, 0.48],
+      scale: 0.45, delay: 0.44, peachBias: 0.42, nOuter: 26, nMid: 20, ptsOuter: 105, ptsMid: 80
+    },
+    // 7. Upper-back crowning Gerbera for 360-degree silhouette fullness
+    {
+      pos: [0.54, 1.12, -0.34],
+      ctrl: [0.28, -0.12, -0.18],
+      axis: [0.28, 0.64, -0.72],
+      scale: 0.43, delay: 0.50, peachBias: 0.30, nOuter: 24, nMid: 18, ptsOuter: 95, ptsMid: 75
+    },
+    // 8. Lower-right airy Gerbera fanning outward
+    {
+      pos: [0.78, -0.18, 0.18],
+      ctrl: [0.38, -0.78, 0.12],
+      axis: [0.58, 0.18, 0.79],
+      scale: 0.39, delay: 0.62, peachBias: 0.36, nOuter: 24, nMid: 18, ptsOuter: 95, ptsMid: 75
+    },
+  ];
+
+  for (const fl of flowers) {
+    const jitterPos = [fl.pos[0] + rnd(-0.025, 0.025), fl.pos[1] + rnd(-0.025, 0.025), fl.pos[2] + rnd(-0.02, 0.02)];
+    const stemBase = [tiePoint[0] + rnd(-0.08, 0.08), tiePoint[1] - 0.54 + rnd(-0.06, 0.06), tiePoint[2] + rnd(-0.06, 0.06)];
+    // Lower stem below tie point
+    addCurvedStem(stemBase, [tiePoint[0] * 0.5, tiePoint[1] - 0.25, tiePoint[2]], tiePoint, 0.024, 0.022, 420);
+    // Upper graceful stem curving up to flower calyx
+    const calyxBase = [
+      jitterPos[0] - norm(fl.axis)[0] * fl.scale * 0.24,
+      jitterPos[1] - norm(fl.axis)[1] * fl.scale * 0.24,
+      jitterPos[2] - norm(fl.axis)[2] * fl.scale * 0.24,
+    ];
+    addCurvedStem(tiePoint, fl.ctrl, calyxBase, 0.024, 0.020, 1150);
+    addGerberaFlower(jitterPos, fl.axis, fl.scale, pal, {
+      delay: fl.delay,
+      peachBias: fl.peachBias,
+      nOuter: fl.nOuter,
+      nMid: fl.nMid,
+      ptsPerOuter: fl.ptsOuter,
+      ptsPerMid: fl.ptsMid,
+    });
+  }
+
+  // Delicate fern greenery tucked behind the bouquet collar
+  addFernSprig([-0.14, -1.05, -0.06], [-0.65, 0.74, -0.18], 1.15);
+  addFernSprig([0.16, -1.05, -0.06], [0.62, 0.76, -0.20], 1.18);
+  addFernSprig([-0.04, -1.02, -0.12], [-0.12, 0.92, -0.36], 1.10);
+  addFernSprig([0.08, -1.08, 0.06], [0.48, 0.65, 0.22], 0.92);
+
+  // Translucent tulle wrap + ribbon bow
+  addBouquetWrap(pal);
+
+  // Signature Point-Lines silk connective threads
+  const bins = new Map(), bh = 0.030;
+  surfSamples.forEach((p, i) => {
+    const k = Math.floor(p[1] / bh);
+    if (!bins.has(k)) bins.set(k, []);
+    bins.get(k).push(i);
+  });
+  let made = 0, guard = 0;
+  while (made < 4400 && guard++ < 130000) {
+    const a = surfSamples[rand() * surfSamples.length | 0];
+    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 5 | 0) - 2);
+    if (!row) continue;
+    const b = surfSamples[row[rand() * row.length | 0]];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (d < 0.28 || d > 1.48) continue;
+    const z = Math.min(a[2], b[2]) - rnd(0.14, 0.42);
+    const g = rnd(0.45, 0.95);
+    const col = [g * pal.threadTint[0], g * pal.threadTint[1], g * pal.threadTint[2]];
+    put(CONN, [a[0], a[1], z], col, [0, 0, 0], rand(), 0);
+    put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
+    made++;
+  }
+
+  // Ambient glowing stardust / pollen motes
+  for (let i = 0; i < 420; i++) {
+    const th = rnd(0, TAU), r = rnd(0.55, 2.35);
+    const p = [Math.cos(th) * r, rnd(-1.65, 1.65), Math.sin(th) * r * 0.85];
+    const col = rand() < 0.6 ? pal.petalTip : pal.discCenter;
+    const sh = rnd(0.35, 0.95);
+    put(MOTES, p, col.map(x => x * sh), [rnd(-0.22, 0.22), rnd(0.08, 0.30), rnd(-0.22, 0.22)], rand(), 0);
+  }
+
+  // Golden birthday wish-sparks (rise softly when Donna clicks "Wish")
+  for (let i = 0; i < 240; i++) {
+    const th = rnd(0, TAU), r = rnd(0.10, 1.15);
+    const p = [Math.cos(th) * r, rnd(-1.15, 0.35), Math.sin(th) * r * 0.75];
+    const warm = rand() < 0.72 ? [1.0, 0.87, 0.54] : [1.0, 0.76, 0.86];
+    put(WISH_SPARKS, p, warm, [rnd(-0.35, 0.35), rnd(0.85, 2.15), rnd(-0.35, 0.35)], rand(), rnd(0, 1));
+  }
+}
+
+const VS = `
+attribute vec3 aPos, aCol, aVec;
+attribute vec2 aSF;
+uniform mat3 uR;
+uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uBreeze, uBloom, uMode, uWishT;
+varying vec4 vC;
+
+vec3 flow(vec3 p, float t){
+  return vec3(
+    sin(p.y*1.9 + t*0.55) + 0.6*sin(p.z*3.1 + p.x*1.3 + t*0.37),
+    sin(p.x*2.2 + t*0.47 + 1.7) + 0.6*sin(p.z*2.7 - t*0.41 + p.y*0.9),
+    sin(p.x*2.9 + p.y*1.1 + t*0.43) + 0.6*sin(p.y*2.5 - t*0.52));
+}
+
+void main(){
+  float s = aSF.x, f = aSF.y;
+  vec3 p = aPos;
+  float alphaMul = 1.0;
+  float ptMul = 1.0;
+
+  if (uMode < 0.5) {
+    // Gerbera petals, disc, stems: staggered bloom morph via aVec & delay
+    float openAmt = smoothstep(f * 0.45, f * 0.45 + 0.55, uBloom);
+    p += (1.0 - openAmt) * aVec;
+    p += (0.028 * uBreeze) * flow(p, uT);
+    p += (0.008 * uBreeze) * flow(p*3.6 + 4.0, uT*1.8);
+    p += (0.0024 * uBreeze) * vec3(sin(uT*2.2 + s*90.0), cos(uT*2.8 + s*70.0), sin(uT*1.7 + s*50.0));
+  } else if (uMode < 1.5) {
+    // Shimmering marginal hairs
+    p += (0.028 * uBreeze) * flow(p, uT);
+    p += (0.008 * uBreeze) * flow(p*3.6 + 4.0, uT*1.8);
+    vec3 hv = aVec * uHair * (0.45 + 0.55 * uBloom) * (0.7 + 0.5*sin(uT*1.4 + s*40.0));
+    hv += length(aVec) * 0.35 * uBreeze * vec3(sin(uT*2.1 + s*61.0), cos(uT*1.7 + s*47.0), sin(uT*1.3 + s*29.0));
+    p += f * hv;
+    alphaMul = (1.0 - 0.45 * f) * (0.25 + 0.75 * uBloom);
+  } else if (uMode < 2.5) {
+    // Tulle wrap / ribbon / connective threads
+    p += (0.020 * uBreeze) * flow(p * 0.85, uT * 0.85);
+    p += (0.004 * uBreeze) * flow(p*3.1 + 2.0, uT*1.5);
+  } else if (uMode < 3.5) {
+    // Floating ambient motes
+    p += aVec * sin(uT * 0.45 + s * 24.0) * 0.85 * max(0.25, uBreeze);
+    p.y += sin(uT * 0.32 + s * 37.0) * 0.14 * max(0.25, uBreeze);
+    alphaMul = 0.45 + 0.55 * sin(uT * 1.6 + s * 50.0);
+  } else {
+    // Golden birthday wish-sparks rising gracefully
+    float localT = clamp((uWishT - f * 0.28) / 0.72, 0.0, 1.0);
+    p.x += aVec.x * localT + 0.16 * sin(localT * 6.0 + s * 25.0);
+    p.y += aVec.y * localT;
+    p.z += aVec.z * localT + 0.12 * cos(localT * 5.0 + s * 19.0);
+    float fadeIn = smoothstep(0.0, 0.18, localT);
+    float fadeOut = 1.0 - smoothstep(0.58, 1.0, localT);
+    float twinkle = 0.65 + 0.35 * sin(uT * 9.0 + s * 60.0);
+    alphaMul = fadeIn * fadeOut * twinkle;
+    ptMul = 0.75 + 0.85 * sin(localT * 3.14159);
+  }
+
+  vec3 q = uR * p;
+  float w = 6.2 - q.z;
+  gl_Position = vec4(q.x * uF / uAsp, (q.y + 0.16) * uF, (-q.z * 0.14 - uBias) * w, w);
+  gl_PointSize = uPs * ptMul * 6.2 / max(1.2, w);
+  vC = vec4(aCol, uAlpha * alphaMul);
+}`;
+
+const FS = `
+precision mediump float;
+varying vec4 vC;
+uniform float uSoftDot;
+void main(){
+  if (uSoftDot > 0.5) {
+    vec2 d = gl_PointCoord - 0.5;
+    float r = dot(d, d);
+    if (r > 0.25) discard;
+    float g = smoothstep(0.25, 0.0, r);
+    gl_FragColor = vec4(vC.rgb, vC.a * g);
+  } else {
+    gl_FragColor = vC;
+  }
+}`;
+
+let prog = null;
+const loc = {};
+const U = {};
+let B = null;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+if (gl) {
+  prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
+  for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uBreeze', 'uBloom', 'uMode', 'uSoftDot', 'uWishT']) {
+    U[n] = gl.getUniformLocation(prog, n);
+  }
+}
+
+function makeBuf(arr) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return { b, n: arr.length / 11 };
+}
+
+function uploadScene(paletteKey) {
+  buildScene(paletteKey);
+  if (!gl) return;
+  if (B) {
+    for (const k of Object.keys(B)) gl.deleteBuffer(B[k].b);
+  }
+  B = {
+    pts: makeBuf(PTS),
+    hair: makeBuf(HAIR),
+    conn: makeBuf(CONN),
+    wrapPts: makeBuf(WRAP_PTS),
+    wrapLines: makeBuf(WRAP_LINES),
+    motes: makeBuf(MOTES),
+    wishSparks: makeBuf(WISH_SPARKS),
+  };
+}
+
+function bind(o) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
+  const S = 44;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
+  gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, S, 12);
+  gl.enableVertexAttribArray(loc.aVec); gl.vertexAttribPointer(loc.aVec, 3, gl.FLOAT, false, S, 24);
+  gl.enableVertexAttribArray(loc.aSF); gl.vertexAttribPointer(loc.aSF, 2, gl.FLOAT, false, S, 36);
+}
+
+uploadScene(currentPaletteKey);
+
+let W = 1, H = 1, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  if (gl) gl.viewport(0, 0, cv.width, cv.height);
+}
+addEventListener('resize', resize);
+resize();
+
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cam = {
+  rotY: 0, rotX: 0.12, targetY: 0, targetX: 0.12,
+  zoom: 1.0, targetZoom: 1.0,
+  px: 0, py: 0, tpx: 0, tpy: 0,
+  dragging: false, lastX: 0, lastY: 0,
+};
+const state = {
+  paused: false,
+  breeze: prefersReduced ? 0.25 : 1.0,
+  bloom: 1.0,
+  bloomAnim: false,
+  bloomAnimT: 0,
+  connAlpha: 0.24,
+  showWrap: true,
+  turntable: false,
+  wishActive: false,
+  wishT: 0,
+  wishIdx: 0,
+};
+
+// Pointer orbit & wheel zoom
+const activePointers = new Map();
+let pinchDist = 0;
+
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePointers.size === 1) {
+    cam.dragging = true;
+    cam.lastX = e.clientX;
+    cam.lastY = e.clientY;
+  } else if (activePointers.size === 2) {
+    cam.dragging = false;
+    const pts = [...activePointers.values()];
+    pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+});
+
+cv.addEventListener('pointermove', (e) => {
+  cam.tpx = e.clientX / W * 2 - 1;
+  cam.tpy = e.clientY / H * 2 - 1;
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 1 && cam.dragging) {
+    const dx = e.clientX - cam.lastX;
+    const dy = e.clientY - cam.lastY;
+    cam.lastX = e.clientX;
+    cam.lastY = e.clientY;
+    cam.targetY += dx * 0.0075;
+    cam.targetX = clamp(cam.targetX + dy * 0.006, -1.15, 1.15);
+  } else if (activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (pinchDist > 0) {
+      cam.targetZoom = clamp(cam.targetZoom * (d / pinchDist), 0.62, 2.35);
+    }
+    pinchDist = d;
+  }
+});
+
+function releasePointer(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) pinchDist = 0;
+  if (activePointers.size === 0) cam.dragging = false;
+}
+cv.addEventListener('pointerup', releasePointer);
+cv.addEventListener('pointercancel', releasePointer);
+
+cv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  cam.targetZoom = clamp(cam.targetZoom * Math.exp(-e.deltaY * 0.001), 0.62, 2.35);
+}, { passive: false });
+
+cv.addEventListener('dblclick', resetView);
+
+function resetView() {
+  cam.targetY = 0;
+  cam.targetX = 0.12;
+  cam.targetZoom = 1.0;
+}
+
+// Toast feedback
+let toastTimer = null;
+const toastEl = document.getElementById('toast');
+function showToast(msg, ms = 2400) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+}
+
+// Poetic Birthday Verse Card Logic
+const poemCard = document.getElementById('poem-card');
+const poemKicker = document.getElementById('poem-kicker');
+const poemBody = document.getElementById('poem-body');
+const btnPoem = document.getElementById('btn-poem');
+const btnNextVerse = document.getElementById('btn-next-verse');
+const poemDots = [...document.querySelectorAll('.poem-dot')];
+let currentVerse = 0;
+
+function renderVerse(idx, animate = true) {
+  currentVerse = (idx + VERSES.length) % VERSES.length;
+  const v = VERSES[currentVerse];
+  const apply = () => {
+    poemKicker.textContent = v.kicker;
+    poemBody.textContent = v.text;
+    poemDots.forEach((d, i) => d.classList.toggle('active', i === currentVerse));
+    btnNextVerse.textContent = currentVerse === VERSES.length - 1 ? 'Read Again ↺' : 'Next Verse →';
+    poemBody.classList.remove('fading');
+  };
+  if (animate) {
+    poemBody.classList.add('fading');
+    setTimeout(apply, 220);
+  } else {
+    apply();
+  }
+}
+renderVerse(0, false);
+
+function togglePoemCard(force) {
+  const isOpen = typeof force === 'boolean' ? force : !poemCard.classList.contains('open');
+  poemCard.classList.toggle('open', isOpen);
+  poemCard.setAttribute('aria-hidden', String(!isOpen));
+  btnPoem.classList.toggle('active', isOpen);
+}
+btnPoem.addEventListener('click', () => togglePoemCard());
+document.getElementById('btn-close-poem').addEventListener('click', () => togglePoemCard(false));
+btnNextVerse.addEventListener('click', () => renderVerse(currentVerse + 1, true));
+poemDots.forEach(dot => {
+  dot.addEventListener('click', () => renderVerse(Number(dot.dataset.verse), true));
+});
+
+// Make a Wish (golden rising sparks + poetic whisper)
+function triggerWish() {
+  state.paused = false;
+  updatePlayUI();
+  state.wishActive = true;
+  state.wishT = 0;
+  const whisper = WISH_WHISPERS[state.wishIdx % WISH_WHISPERS.length];
+  state.wishIdx++;
+  secretNoteSub.textContent = whisper;
+  revealSecretTemporarily(7200);
+}
+document.getElementById('btn-wish').addEventListener('click', triggerWish);
+
+// UI Bindings
+const btnPlay = document.getElementById('btn-play');
+const playLabel = document.getElementById('play-label');
+const iconPlay = document.getElementById('icon-play');
+function updatePlayUI() {
+  playLabel.textContent = state.paused ? 'Play' : 'Pause';
+  iconPlay.innerHTML = state.paused
+    ? '<polygon points="7,5 19,12 7,19"/>'
+    : '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+}
+btnPlay.addEventListener('click', () => {
+  state.paused = !state.paused;
+  updatePlayUI();
+});
+
+const sliderBloom = document.getElementById('slider-bloom');
+const valBloom = document.getElementById('val-bloom');
+sliderBloom.addEventListener('input', () => {
+  state.bloomAnim = false;
+  state.bloom = sliderBloom.value / 100;
+  valBloom.textContent = `${sliderBloom.value}%`;
+});
+
+document.getElementById('btn-bloom-anim').addEventListener('click', () => {
+  state.paused = false;
+  updatePlayUI();
+  state.bloom = 0;
+  state.bloomAnim = true;
+  state.bloomAnimT = 0;
+  secretState.bloomTriggered = false;
+  sliderBloom.value = 0;
+  valBloom.textContent = '0%';
+});
+
+const sliderBreeze = document.getElementById('slider-breeze');
+const valBreeze = document.getElementById('val-breeze');
+sliderBreeze.value = Math.round(state.breeze * 100);
+valBreeze.textContent = `${sliderBreeze.value}%`;
+sliderBreeze.addEventListener('input', () => {
+  state.breeze = sliderBreeze.value / 100;
+  valBreeze.textContent = `${sliderBreeze.value}%`;
+});
+
+const sliderThreads = document.getElementById('slider-threads');
+const valThreads = document.getElementById('val-threads');
+sliderThreads.addEventListener('input', () => {
+  state.connAlpha = sliderThreads.value / 100;
+  valThreads.textContent = `${sliderThreads.value}%`;
+});
+
+const togWrap = document.getElementById('tog-wrap');
+togWrap.addEventListener('click', () => {
+  state.showWrap = !state.showWrap;
+  togWrap.setAttribute('aria-pressed', String(state.showWrap));
+});
+
+const togTurntable = document.getElementById('tog-turntable');
+togTurntable.addEventListener('click', () => {
+  state.turntable = !state.turntable;
+  togTurntable.setAttribute('aria-pressed', String(state.turntable));
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  resetView();
+  showToast('View reset');
+});
+
+document.getElementById('btn-reseed').addEventListener('click', () => {
+  _seedBase = (_seedBase + 7919) >>> 0;
+  uploadScene(currentPaletteKey);
+  showToast('New Gerbera arrangement bloomed');
+});
+
+const subtitleEl = document.getElementById('subtitle');
+const paletteNameEl = document.getElementById('palette-name');
+document.querySelectorAll('.swatch').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.palette;
+    if (key === currentPaletteKey) return;
+    currentPaletteKey = key;
+    document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    const p = PALETTES[key];
+    document.documentElement.style.setProperty('--accent', p.accent);
+    subtitleEl.textContent = p.subtitle;
+    paletteNameEl.textContent = p.name;
+    uploadScene(key);
+    showToast(`Switched to ${p.name}`);
+  });
+});
+
+document.getElementById('btn-snap').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = `gerbera-donna-${currentPaletteKey}.png`;
+  link.href = cv.toDataURL('image/png');
+  link.click();
+  showToast('Saved PNG keepsake');
+});
+
+function toggleZen() {
+  document.body.classList.toggle('zen-mode');
+  if (document.body.classList.contains('zen-mode')) togglePoemCard(false);
+}
+document.getElementById('btn-zen').addEventListener('click', toggleZen);
+document.getElementById('btn-zen-restore').addEventListener('click', toggleZen);
+
+// Hidden keepsake note ("Happy Birthday, Donna")
+const secretNoteEl = document.getElementById('secret-note');
+const secretNoteSub = document.getElementById('secret-note-sub');
+const secretState = { pinned: false, timer: null, backView: false, bloomTriggered: false };
+function syncSecretNote() {
+  const show = secretState.pinned || secretState.backView;
+  secretNoteEl.classList.toggle('revealed', show);
+  secretNoteEl.setAttribute('aria-hidden', String(!show));
+}
+function revealSecretTemporarily(ms = 7500) {
+  secretState.pinned = true;
+  syncSecretNote();
+  clearTimeout(secretState.timer);
+  secretState.timer = setTimeout(() => {
+    secretState.pinned = false;
+    syncSecretNote();
+  }, ms);
+}
+document.getElementById('title-heading').addEventListener('click', () => {
+  if (secretState.pinned) {
+    secretState.pinned = false;
+    clearTimeout(secretState.timer);
+    syncSecretNote();
+  } else {
+    revealSecretTemporarily(8500);
+  }
+});
+
+// Triple-tap / triple-click on canvas reveals the keepsake dedication + wish sparks
+let tapCount = 0, lastTapTime = 0, downPos = null;
+cv.addEventListener('pointerdown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+cv.addEventListener('pointerup', (e) => {
+  if (!downPos) return;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (moved < 10) {
+    const now = performance.now();
+    tapCount = (now - lastTapTime < 550) ? tapCount + 1 : 1;
+    lastTapTime = now;
+    if (tapCount >= 3) {
+      tapCount = 0;
+      triggerWish();
+    }
+  }
+});
+
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === ' ') {
+    state.paused = !state.paused;
+    updatePlayUI();
+    e.preventDefault();
+  } else if (e.key === 'h' || e.key === 'H') {
+    toggleZen();
+  } else if (e.key === 'r' || e.key === 'R') {
+    resetView();
+  } else if (e.key === 'w' || e.key === 'W') {
+    togglePoemCard();
+  } else if (e.key === 'd' || e.key === 'D') {
+    if (secretState.pinned) {
+      secretState.pinned = false;
+      clearTimeout(secretState.timer);
+      syncSecretNote();
+    } else {
+      revealSecretTemporarily(8500);
+    }
+  }
+});
+
+// Gentle opening greeting: reveal dedication briefly on first arrival
+setTimeout(() => {
+  revealSecretTemporarily(6500);
+}, 900);
+
+let t = 0, last = performance.now();
+function frameLoop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!state.paused) {
+    t += dt;
+    if (state.turntable && !cam.dragging) cam.targetY += dt * 0.30;
+    if (state.bloomAnim) {
+      state.bloomAnimT += dt / 3.6;
+      const eased = 1 - Math.pow(1 - clamp(state.bloomAnimT, 0, 1), 2.3);
+      state.bloom = eased;
+      const pct = Math.round(eased * 100);
+      sliderBloom.value = pct;
+      valBloom.textContent = `${pct}%`;
+      if (state.bloomAnimT >= 0.85 && !secretState.bloomTriggered) {
+        secretState.bloomTriggered = true;
+        triggerWish();
+      }
+      if (state.bloomAnimT >= 1) state.bloomAnim = false;
+    }
+    if (state.wishActive) {
+      state.wishT += dt / 5.6;
+      if (state.wishT >= 1) {
+        state.wishActive = false;
+        state.wishT = 0;
+      }
+    }
+  }
+
+  cam.rotY += (cam.targetY - cam.rotY) * 0.08;
+  cam.rotX += (cam.targetX - cam.rotX) * 0.08;
+  cam.zoom += (cam.targetZoom - cam.zoom) * 0.08;
+  cam.px += (cam.tpx - cam.px) * 0.05;
+  cam.py += (cam.tpy - cam.py) * 0.05;
+
+  const swayMul = prefersReduced ? 0.15 : 1.0;
+  const ay = cam.rotY + Math.sin(t * 0.22) * 0.08 * swayMul + cam.px * 0.14;
+  const ax = cam.rotX + Math.sin(t * 0.16 + 1.1) * 0.035 * swayMul + cam.py * 0.08;
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const lookingAtBack = cy < -0.52;
+  if (lookingAtBack !== secretState.backView) {
+    secretState.backView = lookingAtBack;
+    syncSecretNote();
+  }
+  const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+
+  const asp = cv.width / cv.height;
+  const fovScale = Math.min(6.2 / 2.75, 6.2 * asp / 2.35) * cam.zoom;
+
+  if (!gl && ctx2d) {
+    const cw = cv.width, ch = cv.height;
+    const grad = ctx2d.createRadialGradient(cw * 0.5, ch * 0.42, 0, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.7);
+    grad.addColorStop(0, '#180f18');
+    grad.addColorStop(0.58, '#070509');
+    grad.addColorStop(1, '#020103');
+    ctx2d.fillStyle = grad;
+    ctx2d.fillRect(0, 0, cw, ch);
+
+    const proj = (px, py, pz) => {
+      const qx = R[0] * px + R[3] * py + R[6] * pz;
+      const qy = R[1] * px + R[4] * py + R[7] * pz;
+      const qz = R[2] * px + R[5] * py + R[8] * pz;
+      const w = 6.2 - qz;
+      if (w < 0.8) return null;
+      const sx = (qx * fovScale / asp / w * 0.5 + 0.5) * cw;
+      const sy = (0.5 - (qy + 0.16) * fovScale / w * 0.5) * ch;
+      return [sx, sy, qz, w];
+    };
+
+    const sway = 0.024 * state.breeze;
+    const drawLines2D = (arr, alpha, step = 1) => {
+      if (alpha <= 0.005) return;
+      ctx2d.lineWidth = Math.max(0.7, DPR * 0.65);
+      for (let i = 0; i < arr.length; i += 22 * step) {
+        const a = proj(arr[i], arr[i + 1], arr[i + 2]);
+        const b = proj(arr[i + 11], arr[i + 12], arr[i + 13]);
+        if (!a || !b) continue;
+        const r = (arr[i + 3] * 255) | 0, g = (arr[i + 4] * 255) | 0, bl = (arr[i + 5] * 255) | 0;
+        ctx2d.strokeStyle = `rgba(${r},${g},${bl},${alpha})`;
+        ctx2d.beginPath();
+        ctx2d.moveTo(a[0], a[1]);
+        ctx2d.lineTo(b[0], b[1]);
+        ctx2d.stroke();
+      }
+    };
+
+    // Connective silk threads
+    drawLines2D(CONN, state.connAlpha * 0.7, 2);
+
+    // Botanical points (subsampled slightly for smooth 2D software framerate)
+    const ptSize = Math.max(1.4, Math.min(ch, cw * 1.15) / 900 * 2.15) * Math.pow(cam.zoom, 0.35);
+    const drawPts2D = (arr, alpha, stride, isBloom) => {
+      for (let i = 0; i < arr.length; i += 11 * stride) {
+        let px = arr[i], py = arr[i + 1], pz = arr[i + 2];
+        if (isBloom && state.bloom < 0.999) {
+          const delay = arr[i + 10];
+          const openAmt = smooth(delay * 0.45, delay * 0.45 + 0.55, state.bloom);
+          px += (1 - openAmt) * arr[i + 6];
+          py += (1 - openAmt) * arr[i + 7];
+          pz += (1 - openAmt) * arr[i + 8];
+        }
+        px += sway * Math.sin(py * 1.9 + t * 0.55);
+        py += sway * Math.sin(px * 2.2 + t * 0.47 + 1.7);
+        const p = proj(px, py, pz);
+        if (!p) continue;
+        const r = (arr[i + 3] * 255) | 0, g = (arr[i + 4] * 255) | 0, b = (arr[i + 5] * 255) | 0;
+        const sz = ptSize * 6.2 / Math.max(1.2, p[3]);
+        ctx2d.fillStyle = alpha >= 0.99 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`;
+        ctx2d.fillRect(p[0], p[1], sz, sz);
+      }
+    };
+
+    drawPts2D(PTS, 1.0, 2, true);
+    if (state.showWrap) {
+      drawPts2D(WRAP_PTS, 0.55, 2, false);
+      drawLines2D(WRAP_LINES, 0.42, 1);
+    }
+
+    // Ambient motes
+    for (let i = 0; i < MOTES.length; i += 11) {
+      const s = MOTES[i + 9];
+      const px = MOTES[i] + MOTES[i + 6] * Math.sin(t * 0.45 + s * 24.0) * 0.85;
+      const py = MOTES[i + 1] + Math.sin(t * 0.32 + s * 37.0) * 0.14;
+      const pz = MOTES[i + 2] + MOTES[i + 8] * Math.sin(t * 0.45 + s * 24.0) * 0.85;
+      const p = proj(px, py, pz);
+      if (!p) continue;
+      const a = (0.45 + 0.55 * Math.sin(t * 1.6 + s * 50.0)) * 0.55;
+      const r = (MOTES[i + 3] * 255) | 0, g = (MOTES[i + 4] * 255) | 0, b = (MOTES[i + 5] * 255) | 0;
+      ctx2d.fillStyle = `rgba(${r},${g},${b},${a})`;
+      ctx2d.beginPath();
+      ctx2d.arc(p[0], p[1], Math.max(1.5, 2.5 * DPR), 0, TAU);
+      ctx2d.fill();
+    }
+
+    // Rising golden wish sparks
+    if (state.wishActive) {
+      for (let i = 0; i < WISH_SPARKS.length; i += 11) {
+        const s = WISH_SPARKS[i + 9], f = WISH_SPARKS[i + 10];
+        const localT = clamp((state.wishT - f * 0.28) / 0.72, 0, 1);
+        const px = WISH_SPARKS[i] + WISH_SPARKS[i + 6] * localT + 0.16 * Math.sin(localT * 6.0 + s * 25.0);
+        const py = WISH_SPARKS[i + 1] + WISH_SPARKS[i + 7] * localT;
+        const pz = WISH_SPARKS[i + 2] + WISH_SPARKS[i + 8] * localT;
+        const p = proj(px, py, pz);
+        if (!p) continue;
+        const a = smooth(0, 0.18, localT) * (1 - smooth(0.58, 1.0, localT)) * 0.9;
+        if (a <= 0.01) continue;
+        const r = (WISH_SPARKS[i + 3] * 255) | 0, g = (WISH_SPARKS[i + 4] * 255) | 0, b = (WISH_SPARKS[i + 5] * 255) | 0;
+        ctx2d.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx2d.beginPath();
+        ctx2d.arc(p[0], p[1], Math.max(2.0, 3.6 * DPR * Math.sin(localT * Math.PI)), 0, TAU);
+        ctx2d.fill();
+      }
+    }
+
+    requestAnimationFrame(frameLoop);
+    return;
+  }
+  if (!gl) return;
+
+  gl.depthMask(true);
+  gl.clearColor(0.016, 0.010, 0.022, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t);
+  gl.uniform1f(U.uAsp, asp);
+  gl.uniform1f(U.uF, fovScale);
+  gl.uniform1f(U.uPs, Math.max(1.5, Math.min(cv.height, cv.width * 1.15) / 900 * 2.35) * Math.pow(cam.zoom, 0.35));
+  gl.uniform1f(U.uHair, 1.0 + 0.40 * Math.sin(t * 0.55) * state.breeze);
+  gl.uniform1f(U.uBreeze, state.breeze);
+  gl.uniform1f(U.uBloom, state.bloom);
+  gl.uniform1f(U.uWishT, state.wishT);
+  gl.uniform1f(U.uSoftDot, 0.0);
+
+  // 1. Opaque botanical surface points (Gerbera blooms, discs, calyxes, stems, fern sprigs)
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  gl.uniform1f(U.uAlpha, 1.0);
+  gl.uniform1f(U.uBias, 0.0);
+  gl.uniform1f(U.uMode, 0.0);
+  bind(B.pts);
+  gl.drawArrays(gl.POINTS, 0, B.pts.n);
+
+  // 2. Frosted blush tulle wrap & satin bow
+  if (state.showWrap) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(true);
+    gl.uniform1f(U.uMode, 2.0);
+    gl.uniform1f(U.uAlpha, 0.68);
+    bind(B.wrapPts);
+    gl.drawArrays(gl.POINTS, 0, B.wrapPts.n);
+
+    gl.depthMask(false);
+    gl.uniform1f(U.uAlpha, 0.42);
+    gl.uniform1f(U.uBias, 0.003);
+    bind(B.wrapLines);
+    gl.drawArrays(gl.LINES, 0, B.wrapLines.n);
+  }
+
+  // 3. Point-Lines connective silk threads
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  if (state.connAlpha > 0.005) {
+    gl.uniform1f(U.uMode, 2.0);
+    gl.uniform1f(U.uAlpha, state.connAlpha);
+    gl.uniform1f(U.uBias, 0.0);
+    bind(B.conn);
+    gl.drawArrays(gl.LINES, 0, B.conn.n);
+  }
+
+  // 4. Shimmering marginal hairs
+  gl.uniform1f(U.uMode, 1.0);
+  gl.uniform1f(U.uAlpha, 0.60);
+  gl.uniform1f(U.uBias, 0.004);
+  bind(B.hair);
+  gl.drawArrays(gl.LINES, 0, B.hair.n);
+
+  // 5. Soft glowing ambient motes
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.uniform1f(U.uMode, 3.0);
+  gl.uniform1f(U.uSoftDot, 1.0);
+  gl.uniform1f(U.uAlpha, 0.55);
+  gl.uniform1f(U.uBias, 0.0);
+  gl.uniform1f(U.uPs, Math.max(3.5, Math.min(cv.height, cv.width) / 900 * 5.2));
+  bind(B.motes);
+  gl.drawArrays(gl.POINTS, 0, B.motes.n);
+
+  // 6. Rising golden birthday wish-sparks
+  if (state.wishActive) {
+    gl.uniform1f(U.uMode, 4.0);
+    gl.uniform1f(U.uSoftDot, 1.0);
+    gl.uniform1f(U.uAlpha, 0.92);
+    gl.uniform1f(U.uBias, 0.0);
+    gl.uniform1f(U.uPs, Math.max(4.5, Math.min(cv.height, cv.width) / 900 * 7.8));
+    bind(B.wishSparks);
+    gl.drawArrays(gl.POINTS, 0, B.wishSparks.n);
+  }
+
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+</script>
+</body>
+</html>
